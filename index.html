@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <base href="/sasha-study-web/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Sasha Study — занятия, ученики и домашние задания.">
+
+  <meta name="application-name" content="Sasha Study">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sasha Study">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Sasha Study</title>
+  <meta name="theme-color" content="#F3F5F7">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #F3F5F7; }
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #0D141C; }
+      #boot { color: #F4F7FA; }
+    }
+    #boot {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font: 600 15px -apple-system, Roboto, Arial, sans-serif; color: #172A43;
+    }
+    #boot .logo {
+      width: 76px; height: 76px; border-radius: 22px; background: #E85D8E; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font: 800 44px -apple-system, Roboto, Arial, sans-serif; margin-bottom: 18px;
+    }
+    #boot .msg { opacity: .7; text-align: center; padding: 0 28px; }
+    #boot button {
+      margin-top: 16px; padding: 12px 22px; border: 0; border-radius: 14px;
+      background: #244A78; color: #fff; font: 700 15px -apple-system, Roboto, Arial, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="boot">
+    <div class="logo">S</div>
+    <div class="msg" id="boot-msg">Загружаем Sasha Study…</div>
+  </div>
+
+  <script>
+    (function () {
+      var boot = document.getElementById('boot');
+      var started = Date.now();
+      var done = false;
+
+      function hideBoot() {
+        if (done) return;
+        done = true;
+        if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
+        try { sessionStorage.removeItem('boot-reset'); } catch (e) {}
+      }
+
+      window.addEventListener('flutter-first-frame', hideBoot);
+
+      // Some Android browsers never deliver flutter-first-frame even though
+      // Flutter has already painted. Watch for the engine canvas instead, so
+      // the splash/error overlay is always removed once the app is visible.
+      var viewWatch = setInterval(function () {
+        if (done) {
+          clearInterval(viewWatch);
+          return;
+        }
+        var pane = document.querySelector('flt-glass-pane');
+        var root = pane && pane.shadowRoot;
+        var painted = !!root && (
+          !!root.querySelector('canvas') ||
+          (!!window._flutter_skwasmInstance &&
+            !!root.querySelector('flt-scene-host'))
+        );
+        if (painted) {
+          clearInterval(viewWatch);
+          setTimeout(hideBoot, 600);
+        }
+      }, 200);
+
+      function reset() {
+        var tasks = [];
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+          }));
+        }
+        if (window.caches && caches.keys) {
+          tasks.push(caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }));
+        }
+        return Promise.all(tasks).catch(function () {});
+      }
+
+      // Self-healing: a stale service worker or cache can leave the home-screen
+      // app blank. Clear them once automatically, then offer a manual retry.
+      setTimeout(function () {
+        if (done) return;
+        if (document.querySelector('flt-glass-pane')) {
+          hideBoot();
+          return;
+        }
+        var tried = false;
+        try { tried = sessionStorage.getItem('boot-reset') === '1'; } catch (e) {}
+        if (!tried) {
+          try { sessionStorage.setItem('boot-reset', '1'); } catch (e) {}
+          reset().then(function () { location.reload(); });
+          return;
+        }
+        var msg = document.getElementById('boot-msg');
+        if (msg) msg.textContent = 'Не удалось запустить приложение. Проверьте интернет и попробуйте снова.';
+        var b = document.createElement('button');
+        b.textContent = 'Перезагрузить';
+        b.onclick = function () { reset().then(function () { location.reload(); }); };
+        boot.appendChild(b);
+      }, 20000);
+
+      window.addEventListener('error', function () {
+        if (done) return;
+        var msg = document.getElementById('boot-msg');
+        if (msg && Date.now() - started > 3000) msg.textContent = 'Загрузка занимает дольше обычного…';
+      });
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

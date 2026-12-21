@@ -37211,7 +37211,7 @@ var $async$akK=A.i(function(a,b){if(a===1)return A.j(b,r)
 for(;;)switch(s){case 0:if($.ac==null)A.bje()
 $.ac.toString
 s=2
-return A.c(A.aOc("sb_publishable_oPQI3LhPaCDHAD2TILyowQ_bkkUWyR3","https://lnjjkboabgigfndheaoe.supabase.co"),$async$akK)
+return A.c(A.aOc("sb_publishable_oPQI3LhPaCDHAD2TILyowQ_bkkUWyR3","https://d5d90sdvu4pmla48qas1.sive1a5y.apigw.yandexcloud.net"),$async$akK)
 case 2:i=A
 s=3
 return A.c(A.zm(),$async$akK)
